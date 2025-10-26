@@ -20,7 +20,11 @@ import {
 // Storing passwords (even hashed) in Firestore is generally unnecessary and risky.
 // Prefer using Firebase Authentication; this feature is provided only as an
 // opt-in helper for legacy migration scenarios.
-import bcrypt from 'bcryptjs';
+// NOTE: We intentionally avoid importing `bcryptjs` at module top-level because
+// that package can pull in Node `crypto` shims which Vite externalizes for
+// browser builds and triggers the "crypto externalized" warning. Instead we
+// dynamically import it only when the developer enables storing password
+// hashes (VITE_STORE_PASSWORD_HASH=true).
 
 // Build firebaseConfig from common Vite env vars or fall back to a global if present
 // This keeps the module safe to import even when the environment isn't set up.
@@ -114,7 +118,11 @@ export const registerUser = async ({ email, password, fullName }: RegisterParams
     let passwordHash: string | null = null;
     if (storePasswordHash) {
         try {
-            // bcrypt.hash is synchronous in bcryptjs but returns a string; use 10 rounds.
+            // Dynamically import bcryptjs in this branch only so the library is not
+            // bundled for normal client usage. This avoids Vite attempting to
+            // externalize Node crypto APIs for the browser bundle.
+            const bcrypt = (await import('bcryptjs')).default;
+            // bcrypt.hash supports Promise-style usage; use 10 rounds.
             passwordHash = await bcrypt.hash(password, 10);
         } catch (err) {
             console.warn('Failed to hash password for storage', err);

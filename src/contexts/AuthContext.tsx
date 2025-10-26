@@ -29,7 +29,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const unsubscribe = onAuthStateChanged(firebaseAuth, async (u) => {
       setLoading(true);
       try {
+        console.log('[AuthContext] onAuthStateChanged user:', u);
         if (u) {
+          console.log('[AuthContext] Fetching user doc for UID:', u.uid);
           const doc = await getUserDoc(u.uid);
           setUser(doc ? { uid: u.uid, ...doc } : null);
         } else {
